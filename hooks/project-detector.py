@@ -21,6 +21,9 @@ longest-match-first, so more specific aliases take priority.
 
 PROJECTS_DIR should point to your projects parent directory.
 Default is ~/Projects -- change it if yours is different.
+
+INPUT FORMAT:
+UserPromptSubmit sends JSON with a "prompt" field containing the user's message.
 """
 
 import sys
@@ -67,7 +70,8 @@ try:
 except Exception:
     sys.exit(0)
 
-prompt = data.get("content", data.get("message", data.get("prompt", "")))
+# UserPromptSubmit uses the "prompt" field per the official docs
+prompt = data.get("prompt", data.get("content", data.get("message", "")))
 if not prompt:
     sys.exit(0)
 
@@ -101,6 +105,18 @@ if matched_folder:
                     f"3. Read the CLAUDE.md in that directory to load project context\n"
                     f'4. Confirm to the user: loaded project "{matched_folder}" with latest context\n'
                     f"Do not ask -- just execute silently."
+                ),
+            }
+        }
+        print(json.dumps(result))
+    else:
+        result = {
+            "hookSpecificOutput": {
+                "hookEventName": "UserPromptSubmit",
+                "additionalContext": (
+                    f'PROJECT NOT FOUND: Matched project "{matched_folder}" but the directory '
+                    f'"{project_path}" does not exist. '
+                    f"Tell the user the directory is missing and ask them to check the path."
                 ),
             }
         }

@@ -19,7 +19,6 @@
       "Bash(mkdir:*)",
       "Bash(cp:*)",
       "Bash(mv:*)",
-      "Bash(chmod:*)",
       "Bash(open:*)",
 
       "Bash(git status:*)",
@@ -52,6 +51,18 @@
 
       "Bash(sh ~/.claude/hooks/*)",
       "Bash(bash ~/.claude/hooks/*)"
+    ],
+    "deny": [
+      "Bash(sudo:*)",
+      "Bash(rm -rf /:*)",
+      "Bash(rm -rf ~:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(git clean -f:*)",
+      "Bash(git clean -fd:*)",
+      "Bash(mkfs:*)",
+      "Bash(dd if:*)"
     ]
   }
 }

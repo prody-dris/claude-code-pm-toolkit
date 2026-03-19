@@ -44,7 +44,7 @@
             "type": "command"
           }
         ],
-        "matcher": "Agent"
+        "matcher": "Agent|Task"
       }
     ],
     "SessionStart": [
@@ -55,7 +55,8 @@
             "timeout": 15,
             "type": "command"
           }
-        ]
+        ],
+        "matcher": "startup|resume|clear|compact"
       }
     ],
     "UserPromptSubmit": [

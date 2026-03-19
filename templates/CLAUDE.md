@@ -109,9 +109,13 @@ Permissions are set to bypass mode. These rules are the safety net. Violating AN
 **Git & Code -- Production Risk**
 - NEVER force push (`git push --force`, `git push -f`) without explicit "yes"
 - NEVER `git reset --hard` without explicit "yes"
+- NEVER `git clean -fd` without explicit "yes" (destroys untracked files permanently)
+- NEVER `git checkout -- .` or `git restore .` without explicit "yes" (discards all uncommitted changes)
 - NEVER push to `main` or `master` branches without explicit "yes"
 - NEVER delete remote branches without asking
+- NEVER `git branch -D` (force delete) without asking
 - NEVER amend published commits without asking
+- NEVER pipe remote content to shell interpreters (`curl | bash`)
 
 **Databases & Infrastructure**
 - NEVER drop databases, tables, or schemas without explicit "yes"
@@ -152,9 +156,11 @@ Permissions are set to bypass mode. These rules are the safety net. Violating AN
 
 **Credentials & Memory -- CRITICAL**
 - NEVER store tokens, API keys, passwords, or secrets in Claude memory files
-- Credentials belong ONLY in project-level CLAUDE.md files or .env files (chmod 600)
+- Credentials belong ONLY in .env files (chmod 600, never committed to git)
+- Project CLAUDE.md files may reference WHERE credentials are stored, but should not contain raw credentials if the file is committed to a repo
 - Memory files must reference WHERE credentials are stored, never the credentials themselves
 - The credential-guard.py hook enforces this -- if it blocks you, do NOT try to work around it
+- NEVER pipe environment variables (env, printenv) to external commands
 
 **Destructive File Operations**
 - NEVER delete files outside the current project directory without asking

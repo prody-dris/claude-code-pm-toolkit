@@ -9,7 +9,8 @@ This prevents:
 - API keys being written to memory files or committed to git
 - Tokens being included in curl commands visible in logs
 - Passwords being echoed or redirected to files
-- Credentials leaking into any file that isn't .env or CLAUDE.md
+- Credentials leaking into any file that isn't .env
+- Private keys being written to non-standard locations
 
 HOW IT WORKS:
 1. Claude Code sends JSON to stdin with tool_name and tool_input
@@ -17,6 +18,11 @@ HOW IT WORKS:
 3. We check it against known credential patterns
 4. If a match is found, we return a deny decision via JSON
 5. Claude sees the denial and must find another approach
+
+EXIT BEHAVIOR:
+- Exit 0 with JSON stdout = structured deny (Claude sees the reason)
+- Exit 0 with no output = allow the action
+- Exit 2 would also block but ignores JSON -- we use exit 0 + JSON instead
 
 TO ADD PATTERNS:
 Add regex patterns to the CREDENTIAL_PATTERNS list below.
@@ -36,40 +42,86 @@ import re
 # Add your own patterns here for services you use.
 # ============================================================
 CREDENTIAL_PATTERNS = [
-    r'ghp_[A-Za-z0-9]{36,}',           # GitHub Personal Access Token
-    r'gho_[A-Za-z0-9]{36,}',           # GitHub OAuth token
-    r'github_pat_[A-Za-z0-9_]{82,}',   # GitHub fine-grained PAT
-    r'sk-[A-Za-z0-9]{32,}',            # OpenAI / Anthropic API keys
-    r'Bearer\s+[A-Za-z0-9\-_.]{20,}',  # Bearer tokens
-    r'api_secret\s*[=:]\s*\S+',        # api_secret assignments
-    r'api_key\s*[=:]\s*\S+',           # api_key assignments
-    r'password\s*[=:]\s*\S{8,}',       # password assignments (8+ chars)
-    r'[0-9a-f]{15,}:[0-9a-f]{10,}',    # API key:secret format (e.g., Frappe)
-    r'AKIA[0-9A-Z]{16}',               # AWS Access Key ID
-    r'xox[bprs]-[A-Za-z0-9\-]+',       # Slack tokens
+    # GitHub tokens
+    (r'ghp_[A-Za-z0-9]{36,}',           'GitHub Personal Access Token'),
+    (r'gho_[A-Za-z0-9]{36,}',           'GitHub OAuth token'),
+    (r'github_pat_[A-Za-z0-9_]{82,}',   'GitHub fine-grained PAT'),
+    (r'ghs_[A-Za-z0-9]{36,}',           'GitHub App installation token'),
+    (r'ghr_[A-Za-z0-9]{36,}',           'GitHub refresh token'),
+
+    # AI service keys
+    (r'sk-[A-Za-z0-9]{32,}',            'OpenAI API key'),
+    (r'sk-ant-[A-Za-z0-9\-]{20,}',      'Anthropic API key'),
+
+    # Cloud provider keys
+    (r'AKIA[0-9A-Z]{16}',               'AWS Access Key ID'),
+    (r'ASIA[0-9A-Z]{16}',               'AWS temporary Access Key ID'),
+
+    # Slack tokens
+    (r'xox[bprs]-[A-Za-z0-9\-]+',       'Slack token'),
+
+    # Generic auth patterns
+    (r'Bearer\s+[A-Za-z0-9\-_.]{20,}',  'Bearer token'),
+    (r'api_secret\s*[=:]\s*\S{8,}',     'api_secret assignment'),
+    (r'api_key\s*[=:]\s*["\']?\S{15,}', 'api_key assignment'),
+    (r'password\s*[=:]\s*["\']?\S{8,}',  'password assignment (8+ chars)'),
+
+    # Frappe-style API key:secret
+    (r'[0-9a-f]{15,}:[0-9a-f]{10,}',    'API key:secret format (e.g., Frappe)'),
+
+    # Private keys (multi-line aware)
+    (r'-----BEGIN\s+(RSA\s+)?PRIVATE\s+KEY-----', 'Private key'),
+    (r'-----BEGIN\s+OPENSSH\s+PRIVATE\s+KEY-----', 'SSH private key'),
+
+    # Google Cloud
+    (r'"type"\s*:\s*"service_account"',  'Google Cloud service account key'),
+
+    # Stripe
+    (r'sk_live_[A-Za-z0-9]{24,}',       'Stripe live secret key'),
+    (r'rk_live_[A-Za-z0-9]{24,}',       'Stripe restricted key'),
+
+    # SendGrid
+    (r'SG\.[A-Za-z0-9\-_]{22}\.[A-Za-z0-9\-_]{43}', 'SendGrid API key'),
+
+    # Twilio
+    (r'SK[0-9a-fA-F]{32}',              'Twilio API key'),
+
     # Add more patterns for your services:
-    # r'sk_live_[A-Za-z0-9]{24,}',     # Stripe live secret key
-    # r'sq0csp-[A-Za-z0-9\-_]{43}',    # Square access token
-    # r'SG\.[A-Za-z0-9\-_]{22}\.[A-Za-z0-9\-_]{43}',  # SendGrid API key
+    # (r'sq0csp-[A-Za-z0-9\-_]{43}',    'Square access token'),
+    # (r'EAACEdEose0cBA[A-Za-z0-9]+',   'Facebook access token'),
 ]
 
 # Tools to inspect and which field contains the content
 TOOLS_TO_CHECK = {
-    'Bash': 'command',
-    'Write': 'content',
-    'Edit': 'new_string',
+    'Bash': ['command'],
+    'Write': ['content'],
+    'Edit': ['new_string', 'old_string'],
 }
 
 # ============================================================
 # Paths where credentials ARE allowed
 # These are the safe places for credentials to live.
+# NOTE: Only .env files are truly safe. CLAUDE.md files can be
+# committed to repos, so we allow them with a warning pattern
+# but they should reference .env, not contain raw credentials.
 # ============================================================
 ALLOWED_PATHS = [
     '.env',
-    'CLAUDE.md',
-    'tests/.env',
     '.env.local',
     '.env.development',
+    '.env.staging',
+    '.env.production',
+    '.env.test',
+    'tests/.env',
+    '.env.example',    # Usually contains placeholders, not real creds
+]
+
+# Paths where we allow credential references but warn
+# (these files might be committed to git)
+WARN_BUT_ALLOW_PATHS = [
+    'CLAUDE.md',
+    '.claude/settings.json',
+    '.claude/settings.local.json',
 ]
 
 try:
@@ -86,40 +138,60 @@ if tool_name not in TOOLS_TO_CHECK:
 # For Write/Edit, check if the target path is in the allowed list
 if tool_name in ('Write', 'Edit'):
     file_path = tool_input.get('file_path', '')
+
     for allowed in ALLOWED_PATHS:
         if file_path.endswith(allowed):
             sys.exit(0)
 
-# Get the content to inspect
-field = TOOLS_TO_CHECK[tool_name]
-content = tool_input.get(field, '')
+    # Check warn-but-allow paths
+    for warn_path in WARN_BUT_ALLOW_PATHS:
+        if file_path.endswith(warn_path):
+            # Allow but we could log a warning in the future
+            sys.exit(0)
 
-if not content:
+# Get all content fields to inspect
+fields = TOOLS_TO_CHECK[tool_name]
+contents_to_check = []
+for field in fields:
+    content = tool_input.get(field, '')
+    if content:
+        contents_to_check.append((field, content))
+
+if not contents_to_check:
     sys.exit(0)
 
-# Check for credential patterns
-for pattern in CREDENTIAL_PATTERNS:
-    match = re.search(pattern, content)
-    if match:
-        matched_text = match.group(0)
-        # Redact for the error message (show first 6 and last 3 chars)
-        redacted = matched_text[:6] + '***' + matched_text[-3:] if len(matched_text) > 9 else '***'
+# Check for credential patterns across all content fields
+for field, content in contents_to_check:
+    for pattern, description in CREDENTIAL_PATTERNS:
+        match = re.search(pattern, content)
+        if match:
+            matched_text = match.group(0)
+            # Redact for the error message (show first 6 and last 3 chars)
+            if len(matched_text) > 12:
+                redacted = matched_text[:6] + '...' + matched_text[-3:]
+            elif len(matched_text) > 6:
+                redacted = matched_text[:4] + '***'
+            else:
+                redacted = '***'
 
-        result = {
-            "hookSpecificOutput": {
-                "hookEventName": "PreToolUse",
-                "decision": {
-                    "behavior": "deny",
-                    "message": (
-                        f"CREDENTIAL GUARD: Blocked -- detected credential pattern "
-                        f"({redacted}) in {tool_name} call. Credentials must never be "
-                        f"written to memory files, echoed, or included in commands. "
-                        f"Store them only in project CLAUDE.md or .env files."
+            # Use the correct PreToolUse JSON output format:
+            # permissionDecision: "deny" with permissionDecisionReason
+            result = {
+                "hookSpecificOutput": {
+                    "hookEventName": "PreToolUse",
+                    "permissionDecision": "deny",
+                    "permissionDecisionReason": (
+                        f"CREDENTIAL GUARD: Blocked -- detected {description} "
+                        f"({redacted}) in {tool_name}.{field}. "
+                        f"Credentials must NEVER be written to memory files, "
+                        f"echoed in commands, or stored in code. "
+                        f"Store them only in .env files (chmod 600). "
+                        f"Reference their location in CLAUDE.md instead of "
+                        f"storing the actual values."
                     )
                 }
             }
-        }
-        print(json.dumps(result))
-        sys.exit(0)
+            print(json.dumps(result))
+            sys.exit(0)
 
 sys.exit(0)
