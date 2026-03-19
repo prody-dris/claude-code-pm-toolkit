@@ -1,114 +1,90 @@
 # Gumroad Listing Copy
 
 ## Product Name
-Claude Code PM Toolkit
+Claude Code Safety Kit
 
-## Tagline (short description)
-Production-grade safety, audit, and productivity setup for Claude Code. Built for PMs, founders, and non-technical power users.
+## Tagline
+The safety net for Claude Code bypass mode. 6 hooks that prevent the worst things from happening.
 
 ## Price
-$19
+$19 (launch: $14 for first 2 weeks)
 
-## Cover Image Suggestion
-Terminal screenshot showing the status line + a blocked destructive command. Caption: "Safety net included."
+## Cover Image
+Terminal screenshot showing a blocked `git push --force origin main` with the red "BLOCKED" message. Caption: "Your safety net caught that."
 
 ---
 
 ## Description (paste into Gumroad)
 
-### The problem
+You turned on bypass mode because you wanted speed.
 
-Claude Code in bypass mode is powerful but dangerous. No guardrails, no audit trail, no memory system. One bad command — a force push, a dropped database, a leaked API key — and you're scrambling.
+Now Claude runs commands without asking. Most of the time, that's great. Until it force-pushes to main. Or writes your API key into a file that syncs to the cloud. Or a subagent decides `git reset --hard` is the fastest fix.
 
-Most setups are fragile. Yours doesn't have to be.
+This kit exists because all of those things almost happened to me.
 
-### What you get
+### What this is
 
-A complete, battle-tested Claude Code configuration built by a Product Manager running enterprise SaaS products daily. Not theory — this is what I actually use.
+6 hooks that run silently in the background and only show up when they're saving you from disaster. Plus an audit trail, a status line, and a setup wizard.
 
-**Safety hooks (6 files)**
-- Pre-tool blocker: stops sudo, rm -rf, force push, database drops, and 8 other destructive patterns before they execute
-- Credential guard: scans every Write, Edit, and Bash call for tokens and API keys — blocks them from leaking into files or commands
-- Agent safety gate: auto-injects safety rules into every subagent so they can't go rogue
-- Audit trail: logs every file change and bash command with 30-day auto-rotation
+Not a 135-agent productivity toolkit. Not a skills marketplace. The smallest set of guardrails that prevents the worst things from happening in bypass mode. Nothing more.
 
-**Productivity tools**
-- Status line: model, session title, context usage bar, time remaining, git branch, active agent — all in one compact line
-- Project detector: type "project: my-app" and Claude auto-switches directories, pulls latest, loads context
-- Session manager: auto-injects date, git status, recent commits, and open PRs at session start
-- Memory system: structured examples for 4 memory types (user, feedback, project, reference)
+### What's unique (not in any other toolkit)
 
-**Configuration templates**
-- Global CLAUDE.md with safety rules, context management, and communication preferences
-- Per-project CLAUDE.md template
-- Permission allowlist (settings.local.json) with safe defaults
-- Hook wiring (settings.json) ready to drop in
+**Credential Guard** -- Scans every Write, Edit, and Bash call for token patterns (GitHub PATs, API keys, Bearer tokens, AWS keys, Slack tokens). Blocks them before they leak into files, commands, or memory. This hook caught my GitHub PAT being written into a memory file that loads into every session.
 
-**Setup scripts**
-- Setup wizard: answer 8 questions, get a fully customized configuration
-- Installer: one command, backs up your existing setup first
-- Validator: verifies every hook works before you rely on it
-- Uninstaller: clean removal with optional backup restore
+**Agent Safety Inheritance** -- Subagents don't inherit your safety rules. They're fresh instances with no guardrails. This hook auto-injects your rules into every agent dispatch. They can't go rogue.
 
-### What this prevents (real scenarios)
+**Credential Exfiltration Detection** -- Catches commands that combine a credential pattern with an outbound vector (curl, wget, nc). Not just "is there a token" but "is this command trying to send a token somewhere."
 
-- A subagent running `bench drop-site` on your production server
-- API tokens accidentally written into memory files (loaded into every future session)
-- Force-pushing over your teammate's work
-- `rm -rf /` variants slipping through
-- Credentials appearing in bash history or audit logs
-- Silent failures with no audit trail
+### Everything else included
 
-### Who this is for
+- Pre-tool blocker: sudo, rm -rf, force push, git reset --hard, DROP DATABASE, bench drop-site, chmod 777, system process kills
+- Audit trail: logs every file change and bash command with timestamps, 30-day auto-rotation
+- Status line: model, context usage, session time, git branch, active agent -- at a glance
+- Project switcher: type "project: myapp" and Claude loads the right repo
+- Session context: git state, recent commits, open PRs injected on startup
+- Memory examples: 4 types (user, feedback, project, reference) with templates
+- CLAUDE.md template: safety rules, context management, communication preferences
+- Permission allowlist: pre-approves safe commands so Claude doesn't prompt for ls and git status
 
-- Product Managers who use Claude Code daily
-- Founders and non-technical team leads in bypass mode
-- Anyone who wants Claude Code's power without the anxiety
-
-### What's included
-
-- 26 files across 7 directories
-- 6 production-ready hooks (Python + Bash)
-- 4 shell scripts (setup wizard, installer, validator, uninstaller)
-- 3 configuration templates
-- 3 tidbit packs for status line personality
-- 5 example memory files
-- MIT license — use it, modify it, share it internally
-
-### Quick start
+### Setup
 
 ```
-unzip claude-code-pm-toolkit.zip
+unzip claude-code-safety-kit.zip
 cd claude-code-pm-toolkit
 ./setup-wizard.sh
 ```
 
-The wizard asks your name, role, tech stack, and projects — then generates and installs everything. Run `./validate.sh` to confirm it's working.
+Asks 8 questions. Generates everything. 10 minutes. Run `./validate.sh` to verify hooks actually work.
+
+### Who this is for
+
+Anyone running Claude Code in bypass mode who has ever thought "what if it runs the wrong command."
+
+- PMs and founders shipping with Claude Code daily
+- Non-technical users who turned on bypass mode for speed and need guardrails
+- Engineers who want a pre-built safety layer without building one from scratch
 
 ### FAQ
 
-**Does this work on Linux?**
-Yes. macOS and Linux. Not Windows (Claude Code CLI doesn't support Windows natively).
+**How is this different from free toolkits?**
+Free toolkits optimize for doing more (135 agents, 400 skills). This optimizes for not destroying things. The credential guard, agent safety inheritance, and exfiltration detection don't exist anywhere else.
 
-**Does this work with Claude Web or Claude Desktop?**
-No. This is specifically for Claude Code CLI (the terminal tool).
+**Platforms?** macOS + Linux. Not Windows. CLI only (not Claude Web/Desktop).
 
-**Will this slow down Claude Code?**
-No. Hooks add ~50ms per tool call. Unnoticeable.
+**Speed impact?** Under 100ms per hook. Unnoticeable.
 
-**Can I customize the safety rules?**
-Yes. Everything is in editable shell scripts and Python files. The CLAUDE.md template has inline comments showing what to change.
+**Customizable?** Yes. Shell scripts + Python with inline comments.
 
-**How do I get updates?**
-Re-download from Gumroad. Your purchase includes all future versions.
+**Updates?** Re-download from Gumroad. All future versions included.
 
 ---
 
 ## Gumroad Settings
 
 - **Type:** Digital product
-- **Price:** $19 (consider $14 launch price for first 2 weeks)
-- **File:** claude-code-pm-toolkit.zip
+- **Price:** $14 launch, $19 regular
+- **File:** claude-code-safety-kit.zip
 - **Refund policy:** 30-day no-questions-asked
-- **Tags:** claude code, ai tools, developer tools, productivity, safety
+- **Tags:** claude code, ai safety, bypass mode, developer tools, guardrails, hooks
 - **Categories:** Software, Developer Tools
