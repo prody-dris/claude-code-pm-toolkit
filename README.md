@@ -1,134 +1,136 @@
-# Claude Code PM Toolkit
+# Claude Code Safety Kit
 
-**Production-grade safety and configuration for non-technical Claude Code power users.**
+**The safety net for Claude Code bypass mode.**
 
-Most Claude Code setups are fragile -- no safety net, no audit trail, no memory. One bad command and your production database is gone. One careless agent and your API keys are in a commit message. This toolkit fixes that.
+You turned on bypass mode because you wanted speed. Now Claude runs commands without asking. Most of the time, that's great. Until it force-pushes to main. Or writes your API key into a file that syncs to the cloud. Or a subagent decides `git reset --hard` is the fastest fix.
 
-Built and battle-tested by a Product Manager running enterprise SaaS products with Claude Code in bypass mode every day. Every hook, every rule, every guard exists because something almost went wrong.
+This kit exists because all of those things almost happened to me.
 
----
+I'm a Product Manager, not an engineer. I run Claude Code in bypass mode every day to manage enterprise SaaS products. I needed guardrails that work silently in the background and only show up when they're saving me from disaster.
 
-## Who This Is For
-
-- **Product Managers** who use Claude Code to ship features without writing code
-- **Founders** running their startup's codebase through Claude with bypass mode
-- **Non-technical team leads** who need Claude Code guardrails without slowing down
-- **Anyone** who wants Claude Code in bypass mode with a safety net, not a prayer
-
-If you run Claude Code in bypass mode and have ever thought "what if it runs the wrong command," this is for you.
+There are plenty of Claude Code toolkits on GitHub with 135+ agents and 400,000 skills. This isn't that. **This is the smallest set of hooks that prevents the worst things from happening.** Nothing more.
 
 ---
 
-## What's Inside
+## What makes this different
 
-### Safety Hooks (the core value)
+Every other Claude Code toolkit optimizes for **doing more**. This one optimizes for **not destroying things**.
 
-| Hook | What it does |
+Three hooks that don't exist anywhere else:
+
+**1. Credential Guard** (`credential-guard.py`)
+A pre-tool hook that scans every Write, Edit, and Bash call for credential patterns -- GitHub PATs, API keys, Bearer tokens, AWS keys, Slack tokens -- and hard-blocks them before they land in files, commands, or memory. Other toolkits tell you "don't commit .env files." This one catches the token your AI wrote into a markdown file three directories deep.
+
+**2. Agent Safety Inheritance** (`agent-safety-gate.py`)
+When you spawn subagents, they don't inherit your safety rules. They're fresh instances with no guardrails. This hook auto-injects your safety rules into every agent dispatch -- subagents, background agents, worktree agents. They can't go rogue because they literally receive your rules before they start.
+
+**3. Credential Exfiltration Detection** (in `pre-tool-use.sh`)
+Catches commands that combine a credential pattern with an outbound vector (curl, wget, nc). Not just "is there a token in this command" but "is this command trying to send a token somewhere."
+
+On top of those, the standard safety hooks: blocks for sudo, rm -rf, force push, git reset --hard, DROP DATABASE, bench drop-site, chmod 777, system process kills, and system file modification.
+
+---
+
+## The origin story
+
+I was running Claude Code in bypass mode on a client's enterprise SaaS project. During a routine session, I asked Claude to "remember the GitHub setup for next time." It helpfully wrote my GitHub PAT, UAT API token, and staging API token into a memory file -- in plaintext.
+
+That memory file loads into every conversation. Every session. Every agent.
+
+I caught it during a manual audit. That's when I built the credential guard. Then the agent safety gate. Then the rest.
+
+Every hook in this kit exists because something almost went wrong.
+
+---
+
+## What's inside
+
+### Safety layer (the reason you're buying this)
+
+| Hook | What it blocks |
+|------|---------------|
+| `pre-tool-use.sh` | sudo, rm -rf variants, force push, push to main/master, git reset --hard, DROP DATABASE/TABLE/SCHEMA, bench drop-site/destroy, chmod 777, credential exfiltration, system process kills, system file modification |
+| `credential-guard.py` | GitHub PATs, OAuth tokens, fine-grained PATs, OpenAI/Anthropic keys, Bearer tokens, API key/secret assignments, Frappe tokens, AWS access keys, Slack tokens -- in any Write, Edit, or Bash call |
+| `agent-safety-gate.py` | Subagents running without safety rules. Auto-injects your guardrails into every agent dispatch. |
+| `post-tool-use.sh` | Silent failures. Logs every Write, Edit, and Bash command with timestamps. 30-day auto-rotation. |
+
+### Productivity layer (the bonus)
+
+| Tool | What it does |
 |------|-------------|
-| `pre-tool-use.sh` | Blocks destructive bash commands before they execute: sudo, force push, git reset --hard, DROP DATABASE, rm -rf /, chmod 777, system process kills, credential exfiltration |
-| `credential-guard.py` | Scans every Write, Edit, and Bash call for credential patterns (GitHub PATs, API keys, Bearer tokens, AWS keys, Slack tokens) and blocks them before they leak |
-| `agent-safety-gate.py` | Automatically injects safety rules into every subagent, worktree agent, and background agent -- they inherit your guardrails without you remembering to add them |
-| `post-tool-use.sh` | Logs every file change and bash command to a daily audit trail with timestamps. 30-day auto-rotation. |
-| `project-detector.py` | Type "project: alpha" and Claude auto-switches to that repo, pulls latest, loads project context |
-| `session-start.sh` | Gathers git state, recent commits, open PRs, and injects session context on startup |
+| `session-start.sh` | Injects date, git state, recent commits, open PRs into session context on startup. Resets session title to prevent stale titles from previous sessions. |
+| `project-detector.py` | Type "project: myapp" and Claude auto-switches directories, pulls latest, loads CLAUDE.md. |
+| `statusline-command.sh` | Compact status bar: model, session title, context usage bar, time used/remaining, git branch, active agent, rotating tidbits. |
+| `tidbits/` | Three packs of status bar personality: AI safety, productivity, engineering wisdom. |
 
-### Templates
+### Configuration templates
 
-| Template | Purpose |
-|----------|---------|
-| `CLAUDE.md` | Global instructions template -- tells Claude who you are, how to work with you, and what it must never do |
-| `settings.json` | Hook wiring -- connects all hooks to the right lifecycle events |
-| `settings.local.json` | Permission allowlist -- pre-approves safe commands so Claude doesn't ask permission for `ls` and `git status` |
-| `project-claude-md.md` | Per-project CLAUDE.md template for individual repos |
+| File | Purpose |
+|------|---------|
+| `CLAUDE.md` | Global instructions template with safety rules, context management, and communication preferences. All placeholders marked with `[YOUR_NAME]` etc. |
+| `project-claude-md.md` | Per-project template for individual repos. |
+| `settings.json` | Hook wiring -- connects all hooks to the right lifecycle events. |
+| `settings.local.json` | Permission allowlist -- pre-approves safe commands (ls, git status, etc.) so Claude doesn't prompt for every harmless action. |
 
-### Status Line
+### Setup scripts
 
-A compact, information-dense status bar showing: model name, session title, context usage with visual bar, session duration, git branch, active agent, and rotating wisdom tidbits.
-
-### Memory System
-
-Example memory index and memory files showing how to build persistent context that survives across sessions -- role context, project details, tool references, and feedback patterns.
-
----
-
-## What This Prevents
-
-Real scenarios this toolkit guards against:
-
-- **Token in memory file**: You ask Claude to "remember the GitHub setup" and it writes your PAT into a memory file that syncs to the cloud. The credential guard blocks this.
-- **Force push to main**: Claude decides to clean up git history and runs `git push --force origin main`. The pre-tool hook blocks this.
-- **sudo rm -rf**: Claude tries to clean up a directory and goes nuclear. Blocked.
-- **Agent goes rogue**: You dispatch a subagent to fix a bug and it decides to `git reset --hard` without asking. The agent safety gate injects guardrails into every agent automatically.
-- **chmod 777 on secrets**: Claude makes a config file world-readable. Blocked.
-- **DROP DATABASE in a migration**: Claude writes raw SQL with DROP TABLE. Blocked before execution.
-- **API key in curl command**: Claude constructs a curl with your Bearer token visible in the audit log. The credential guard catches it.
-- **Credential exfiltration**: A command tries to pipe credentials to curl or wget. The pre-tool hook detects the combination and blocks it.
+| Script | What it does |
+|--------|-------------|
+| `setup-wizard.sh` | Asks your name, role, tech stack, projects. Generates fully customized config files. Runs installer. |
+| `install.sh` | Copies files to `~/.claude/`, backs up existing config first, sets permissions. |
+| `validate.sh` | Verifies all files exist, hooks parse correctly, JSON is valid, safety hooks actually block test commands. |
+| `uninstall.sh` | Clean removal with optional backup restore. Keeps your CLAUDE.md and memory if you want. |
 
 ---
 
-## What You Get
+## What this prevents (real scenarios)
 
-- **Safety without friction**: Hooks run silently in the background. You only notice them when they save you.
-- **Full audit trail**: Every file write, edit, and bash command logged with timestamps. Review what Claude did in any session.
-- **Persistent memory**: Claude remembers your role, your projects, your preferences, and your feedback across sessions.
-- **Project switching**: Say "project: alpha" and Claude loads the right repo, pulls latest, reads context. No manual cd and context-loading.
-- **Agent inheritance**: Spawn as many subagents as you want -- they all inherit your safety rules automatically.
-- **Status awareness**: Always know your context usage, session time remaining, current branch, and active agent at a glance.
-- **Credential isolation**: Credentials stay in .env files and project CLAUDE.md files. They never leak into memory, commits, or commands.
+These are things that actually happened or almost happened during real bypass-mode sessions:
+
+- **Token in memory file**: Asked Claude to "remember the GitHub setup." It wrote the PAT into a memory file loaded into every future session. Credential guard now blocks this.
+- **Force push to main**: Claude "cleaned up" git history with `git push --force origin main`. Pre-tool hook blocks all force pushes.
+- **Subagent drops database**: Dispatched a subagent to fix a bug. It decided `bench drop-site` was faster than debugging. Agent safety gate now injects rules that forbid this.
+- **API key in curl**: Claude constructed a curl command with a Bearer token visible in the command and audit log. Credential guard catches it.
+- **rm -rf with variable expansion**: Claude tried `rm -rf $HOME/old-project` but the variable was empty. Pre-tool hook blocks rm -rf on home directory paths.
+- **chmod 777 on config**: Claude made a config file world-readable to "fix a permissions issue." Blocked.
+- **No audit trail**: Something went wrong in a session but there was no record of what commands ran. Post-tool hook now logs everything.
 
 ---
 
-## Quick Setup
+## Setup
 
 ### Prerequisites
 
 - [Claude Code CLI](https://docs.anthropic.com/en/docs/claude-code) installed and authenticated
-- Python 3.8+ (comes with macOS)
+- Python 3.8+
 - Git
-- `jq` (install with `brew install jq` if needed)
+- `jq` (`brew install jq` on macOS, `apt install jq` on Linux)
 
-### Option A: Setup Wizard (recommended)
-
-The setup wizard asks you a series of questions and generates a fully customized configuration automatically. No manual placeholder editing required.
+### Recommended: Setup Wizard
 
 ```bash
+unzip claude-code-safety-kit.zip
 cd claude-code-pm-toolkit
 ./setup-wizard.sh
 ```
 
-It will:
-1. Ask your name, role, company, tech stack, tools, and project directories
-2. Generate a customized `~/.claude/CLAUDE.md` with all placeholders filled in
-3. Generate a customized `project-detector.py` with your actual projects mapped
-4. Generate a customized `session-start.sh` with your identity
-5. Run `install.sh` to copy the remaining files (hooks, status line, settings)
+Asks 8 plain-English questions. Generates customized config. Installs everything. Takes about 10 minutes.
 
-### Option B: Manual Install
+### Manual Install
 
 ```bash
-cd claude-code-pm-toolkit
 ./install.sh
 ```
 
-The installer will:
-1. Back up your existing `~/.claude/` config files (if any)
-2. Copy templates to `~/.claude/`
-3. Copy hooks to `~/.claude/hooks/`
-4. Set correct permissions (chmod +x on all hooks)
-5. Create the logs directory
+Then edit three files to customize: `~/.claude/CLAUDE.md` (replace placeholders), `~/.claude/hooks/project-detector.py` (add your projects), `~/.claude/session-start.sh` (your name/role).
 
-Then manually edit:
-1. `~/.claude/CLAUDE.md` -- Replace all `[PLACEHOLDERS]` with your actual info
-2. `~/.claude/hooks/project-detector.py` -- Update `PROJECT_MAP` with your projects
-3. `~/.claude/session-start.sh` -- Update the user name and role
-
-### Verify Installation
+### Verify
 
 ```bash
 ./validate.sh
 ```
 
-The validator checks all files exist, permissions are correct, hooks parse without errors, JSON configs are valid, and the safety hooks actually block dangerous commands. It prints a pass/fail summary.
+Checks file existence, permissions, syntax, JSON validity, and runs behavioral tests on the safety hooks.
 
 ### Uninstall
 
@@ -136,151 +138,58 @@ The validator checks all files exist, permissions are correct, hooks parse witho
 ./uninstall.sh
 ```
 
-The uninstaller can restore from a backup or selectively remove toolkit files while keeping your personal CLAUDE.md and memory files.
-
----
-
-## Customization Guide
-
-### Adding Your Own Safety Rules
-
-Edit `hooks/pre-tool-use.sh` and add new BLOCK sections following the pattern:
-
-```bash
-# -- BLOCK N: Description --
-if echo "$CMD_LOWER" | grep -qE 'your_pattern_here'; then
-  echo "BLOCKED: explanation." >&2
-  exit 2
-fi
-```
-
-### Adding Credential Patterns
-
-Edit `hooks/credential-guard.py` and add patterns to the `CREDENTIAL_PATTERNS` list:
-
-```python
-r'your_regex_pattern_here',  # Description
-```
-
-### Adding Projects
-
-Edit `hooks/project-detector.py` and add entries to `PROJECT_MAP`:
-
-```python
-"shortname": "Actual Folder Name",
-```
-
-### Customizing the Status Line
-
-Edit `statusline/statusline-command.sh`. The script receives JSON via stdin with model info, context window stats, cost data, and workspace info. Rearrange or add sections as needed.
-
-### Adding Tidbits
-
-Add lines to any file in `tidbits/`. One line per tidbit. The status line rotates through them per minute.
-
----
-
-## File Reference
-
-```
-claude-code-pm-toolkit/
-  install.sh                       # Installer
-  setup-wizard.sh                  # Interactive setup (recommended)
-  validate.sh                      # Post-install verification
-  uninstall.sh                     # Clean removal with backup restore
-  templates/
-    CLAUDE.md                      # Global instructions template
-    settings.json                  # Hook wiring
-    settings.local.json            # Permission allowlist
-    project-claude-md.md           # Per-project template
-  hooks/
-    pre-tool-use.sh                # Destructive command blocker
-    post-tool-use.sh               # Audit trail logger
-    credential-guard.py            # Credential leak prevention
-    agent-safety-gate.py           # Agent safety inheritance
-    project-detector.py            # Project switching
-    session-start.sh               # Session startup context
-  statusline/
-    statusline-command.sh          # Status bar script
-  tidbits/
-    ai-safety.txt                  # Status bar tidbits
-    productivity.txt
-    engineering.txt
-  examples/
-    memory-index.md                # Example memory system
-    example-memories/              # Sample memory files
-
-~/.claude/ (after install)
-  CLAUDE.md                        # Your customized global instructions
-  settings.json                    # Hook wiring
-  settings.local.json              # Permission rules
-  statusline-command.sh            # Status bar
-  session-start.sh                 # Session startup
-  tidbits.txt                      # Combined tidbits
-  hooks/
-    pre-tool-use.sh                # Destructive command blocker
-    post-tool-use.sh               # Audit trail logger
-    credential-guard.py            # Credential leak prevention
-    agent-safety-gate.py           # Agent safety inheritance
-    project-detector.py            # Project switching
-  logs/
-    changes-YYYY-MM-DD.log         # Daily audit logs (auto-created)
-```
-
 ---
 
 ## FAQ
 
-**What platforms are supported?**
-macOS and Linux. Windows is not supported (Claude Code CLI is macOS/Linux only).
+**How is this different from the free Claude Code toolkits on GitHub?**
+Those toolkits give you 135 agents, 400 skills, and 150 plugins. They optimize for doing more. This kit gives you 6 hooks that prevent the worst things from happening. The credential guard, agent safety inheritance, and exfiltration detection don't exist in any other toolkit. If you want more capabilities, use those. If you want to not destroy your production server, use this.
 
-**Does this work with Claude on the web (claude.ai)?**
-No. This toolkit is for [Claude Code CLI](https://docs.anthropic.com/en/docs/claude-code) only. It uses CLI-specific features (hooks, settings.json, status line) that don't exist in the web interface.
+**Does this work on Linux?**
+Yes. macOS and Linux. Not Windows.
 
-**How do I uninstall?**
-Run `./uninstall.sh`. It will optionally restore from a backup created during install, or selectively remove toolkit files while keeping your personal CLAUDE.md and memory files.
+**Does this work with Claude Web or Claude Desktop?**
+No. Claude Code CLI only. Uses hooks, settings.json, and status line -- CLI-specific features.
 
 **Will this slow down Claude Code?**
-No. Each hook runs in under 100ms. You won't notice them unless they block a dangerous command.
+No. Each hook runs in under 100ms.
 
-**Do I need to be technical to use this?**
-No. The setup wizard asks plain-English questions and generates everything for you. If you can run a terminal command, you can use this toolkit.
+**Can I customize the safety rules?**
+Yes. All hooks are editable shell scripts and Python files with inline comments.
+
+**What if I already have a CLAUDE.md and hooks?**
+The installer backs up your existing `~/.claude/` config before overwriting. You can restore anytime with `./uninstall.sh`.
+
+**How do I get updates?**
+Re-download from Gumroad. Purchase includes all future versions.
 
 ---
 
 ## Troubleshooting
 
-**Hooks aren't running / Claude ignores the safety rules**
-- Check that `~/.claude/settings.json` exists and has the correct hook configuration. Run `./validate.sh` to verify.
-- Make sure all hooks are executable: `chmod +x ~/.claude/hooks/*`
+**Hooks aren't blocking anything**
+Run `./validate.sh`. Check that `~/.claude/settings.json` has the hook configuration and all hooks are executable (`chmod +x ~/.claude/hooks/*`).
 
-**"python3 not found" error during install**
-- Install Python 3: `brew install python3` (macOS) or `sudo apt install python3` (Linux).
-- The credential guard, agent safety gate, and project detector all require Python 3.
+**"python3 not found"**
+Install Python 3: `brew install python3` (macOS) or `sudo apt install python3` (Linux).
 
-**validate.sh shows "syntax errors" in a hook**
-- The hook file may have been corrupted during editing. Re-run `./install.sh` to restore the original version, then re-apply your customizations.
+**validate.sh shows failures**
+Re-run `./install.sh` to restore original hooks, then re-apply customizations.
 
-**"jq not found" and status line is blank**
-- Install jq: `brew install jq` (macOS) or `sudo apt install jq` (Linux).
-- The status line requires jq to parse JSON. Everything else works without it.
+**Status line is blank**
+Install jq: `brew install jq`. The status line needs it to parse JSON.
 
-**Project detector doesn't recognize my project**
-- Check `~/.claude/hooks/project-detector.py` and make sure the folder name in `PROJECT_MAP` exactly matches the directory name (case-sensitive).
-- Make sure the `PROJECTS_DIR` path is correct.
+**Project detector doesn't find my project**
+Check `~/.claude/hooks/project-detector.py` -- folder names in `PROJECT_MAP` must exactly match directory names (case-sensitive).
 
 ---
 
-## Built By
+## Built by
 
-This toolkit is built and maintained by a Group Product Manager who uses Claude Code every day to manage enterprise B2B SaaS products. Every hook exists because of a near-miss. Every rule is battle-tested across real production codebases.
+A Product Manager who runs Claude Code in bypass mode on enterprise SaaS products every day. Not an engineer showing off a config -- a PM who needed to stop Claude from destroying things and built the minimum viable safety net to make bypass mode sustainable.
 
-The safety rules aren't theoretical -- they come from running Claude Code in bypass mode (maximum speed, maximum risk) and building the guardrails to make that sustainable.
-
-If you're a PM, founder, or non-technical user who wants to use Claude Code seriously without the anxiety of "what if it runs the wrong command," this is your starting point.
+Every hook exists because of a near-miss. Nothing here is theoretical.
 
 ---
 
-## License
-
-MIT License. See [LICENSE](LICENSE) for details.
+MIT License. See [LICENSE](LICENSE).
