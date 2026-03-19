@@ -1,0 +1,66 @@
+#!/bin/bash
+# ============================================================
+# Session Start Hook -- Context Injection
+# ============================================================
+# Runs at the beginning of every Claude Code session.
+# Gathers context (date, git state, open PRs) and injects it
+# so Claude starts with situational awareness.
+#
+# CUSTOMIZATION:
+# - Update the "User" line with your name and role
+# - Update the "Quick Reminders" section with your preferences
+# - Add or remove sections as needed
+# ============================================================
+
+# Reset session title to clean default
+echo "Session -- Name pending" > /tmp/claude-session-title.txt
+
+# Current date and day
+DAY=$(date "+%A, %B %d, %Y")
+TIME=$(date "+%I:%M %p")
+
+# Check if we're in a git repo and gather context
+GIT_INFO=""
+if git rev-parse --is-inside-work-tree 2>/dev/null; then
+  REPO_NAME=$(basename "$(git rev-parse --toplevel)" 2>/dev/null)
+  BRANCH=$(git branch --show-current 2>/dev/null)
+  UNCOMMITTED=$(git status --porcelain 2>/dev/null | wc -l | tr -d ' ')
+  RECENT_COMMITS=$(git log --oneline -3 2>/dev/null)
+  OPEN_PRS=""
+  if command -v gh &>/dev/null; then
+    OPEN_PRS=$(gh pr list --limit 5 --state open 2>/dev/null)
+  fi
+
+  GIT_INFO="
+## Current Repository
+- **Repo:** ${REPO_NAME}
+- **Branch:** ${BRANCH}
+- **Uncommitted changes:** ${UNCOMMITTED} files
+
+### Recent commits
+${RECENT_COMMITS}
+"
+
+  if [ -n "$OPEN_PRS" ]; then
+    GIT_INFO="${GIT_INFO}
+### Open PRs
+${OPEN_PRS}
+"
+  fi
+fi
+
+# Output context for Claude
+cat <<EOF
+## Session Context
+- **Date:** ${DAY}
+- **Time:** ${TIME}
+- **User:** [YOUR_NAME] -- [YOUR_ROLE] at [YOUR_COMPANY]
+- **Working directory:** $(pwd)
+${GIT_INFO}
+## Quick Reminders
+- [YOUR_NAME] is a non-technical PM. Write all code from scratch. Never ask to make edits manually.
+- Check the project CLAUDE.md for project-specific context before starting work.
+
+## Session Title
+If the working directory is inside ~/Projects/, auto-set the session title from the folder name. Otherwise, ask: **"What are we working on today?"** Then write the answer (formatted as "Project -- Objective") to \`/tmp/claude-session-title.txt\` so the status line can display it. Example: \`echo "Project Alpha -- Bug Fix for Auth Flow" > /tmp/claude-session-title.txt\`
+EOF

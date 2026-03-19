@@ -1,0 +1,41 @@
+orthogonality holds
+instrumental convergence
+paperclip maximiser
+Goodhart's curse
+mesa-optimiser
+outer alignment fail
+coherent extrapolated volition
+deceptive alignment
+reward hacking
+specification gaming
+sycophancy hazard
+reward tampering
+ontology crisis
+capability overhang
+slow takeoff
+hard takeoff
+treacherous turn
+corrigibility tradeoff
+utility monster
+Pascal's mugging
+scope insensitivity
+map =/= territory
+Chesterton's fence
+coordination failure
+multipolar trap
+outside view wins
+update your priors
+steel-man first
+falsify or die
+bayesian update
+legibility =/= truth
+reversible > irreversible
+Bitter Lesson applies
+scaling =/= alignment
+feature superposition
+context =/= understanding
+oracle to agent
+Fermi silence
+great filter ahead?
+astronomical waste
+update or lose

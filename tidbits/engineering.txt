@@ -1,0 +1,30 @@
+YAGNI
+KISS principle
+DRY but not too DRY
+premature optimization
+separation of concerns
+single responsibility
+composition > inheritance
+convention > configuration
+make it work then right
+tests are documentation
+code reviews save lives
+deploy on Friday? no.
+trunk-based development
+feature flags FTW
+observability matters
+logs tell stories
+monitoring > hoping
+rollback plan ready
+database migrations scary
+index your queries
+cache invalidation hard
+naming things hard
+off-by-one errors
+null pointer exception
+it works on my machine
+have you tried restarting
+git blame reveals truth
+merge conflicts build character
+CI/CD is non-negotiable
+infrastructure as code

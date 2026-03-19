@@ -1,0 +1,81 @@
+{
+  "effortLevel": "high",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "sh ~/.claude/hooks/post-tool-use.sh",
+            "timeout": 5,
+            "type": "command"
+          }
+        ],
+        "matcher": "Write|Edit|Bash"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "python3 ~/.claude/hooks/credential-guard.py",
+            "statusMessage": "Credential check...",
+            "timeout": 5,
+            "type": "command"
+          }
+        ],
+        "matcher": "Bash|Write|Edit"
+      },
+      {
+        "hooks": [
+          {
+            "command": "sh ~/.claude/hooks/pre-tool-use.sh",
+            "timeout": 5,
+            "type": "command"
+          }
+        ],
+        "matcher": "Bash"
+      },
+      {
+        "hooks": [
+          {
+            "command": "python3 ~/.claude/hooks/agent-safety-gate.py",
+            "statusMessage": "Injecting safety rules...",
+            "timeout": 5,
+            "type": "command"
+          }
+        ],
+        "matcher": "Agent"
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "command": "sh ~/.claude/session-start.sh",
+            "timeout": 15,
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "command": "python3 ~/.claude/hooks/project-detector.py",
+            "statusMessage": "Detecting project...",
+            "timeout": 5,
+            "type": "command"
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "defaultMode": "default"
+  },
+  "statusLine": {
+    "command": "sh ~/.claude/statusline-command.sh",
+    "type": "command"
+  }
+}
